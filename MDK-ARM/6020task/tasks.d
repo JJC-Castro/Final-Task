@@ -1,0 +1,16 @@
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/tasks.c
+6020task\tasks.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdlib.h
+6020task\tasks.o: D:\MDK536\ARM\ARMCC\Bin\..\include\string.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
+6020task\tasks.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stddef.h
+6020task\tasks.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdint.h
+6020task\tasks.o: ../Core/Inc/FreeRTOSConfig.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/portable.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/deprecated_definitions.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F/portmacro.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/mpu_wrappers.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/task.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/list.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/timers.h
+6020task\tasks.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/stack_macros.h

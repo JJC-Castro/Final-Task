@@ -41,10 +41,6 @@
 Motor_Data_t motor_GM6020;
 
 typedef struct {
-    uint16_t channel[10];   // 10通道20字节
-} RemoteData_t;
-
-typedef struct {
     int16_t ax, ay, az;      // 加速度计
     int16_t gx, gy, gz;      // 陀螺仪
     float pitch, roll, yaw;  // DMP角度
@@ -64,6 +60,8 @@ typedef struct {
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
+volatile uint8_t sbus_lost_frame = 0;
+volatile uint8_t sbus_failsafe = 0;
 
 /* USER CODE END Variables */
 /* Definitions for MotorCtrlTask */
@@ -166,6 +164,8 @@ void StartMotorTask(void *argument)
   /* USER CODE BEGIN StartMotorTask */
 	CAN_StartInit();
 	
+	RemoteData_t remoteData;
+	
 //	RemoteData_t remoteData;
 	
   /* Infinite loop */
@@ -178,9 +178,17 @@ void StartMotorTask(void *argument)
 		
     Motor_Write(5000,0,0,0);		// 测试
 		
-//		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, portMAX_DELAY) == osOK) {
+//		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(100)) == osOK) {
+//			if (!remoteData.lost_frame && !remoteData.failsafe){
 //            int16_t current = (remoteData.channel[0] - 172) * 60000 / 1639 - 30000;
 //            Motor_Write(current, 0, 0, 0);
+//			}
+//			else{
+//				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
+//			}
+//		}
+//		else{
+//			Motor_Write(0, 0, 0, 0);	// 超时保护
 //		}
 		
 		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
@@ -213,6 +221,10 @@ void StartSBUSTask(void *argument)
         for (int i = 0; i < 10; i++) {
             remoteData.channel[i] = sbus_get(i);
         }
+				
+				// 失联标志
+				remoteData.lost_frame = sbus_is_lost();
+        remoteData.failsafe = sbus_is_failsafe();
         
         // 发送到队列
         osMessageQueuePut(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10));

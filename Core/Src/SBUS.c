@@ -48,6 +48,9 @@ void sbus_process(void)
         memcpy(rx_buf, dma_buf, SBUS_FRAME_LEN);
         if (rx_buf[0] == 0x0F && rx_buf[24] == 0x00) {
             unpack(rx_buf, (uint16_t*)sbus_chan);
+					
+					sbus_lost_frame = (rx_buf[23] & 0x08) ? 1 : 0;   // 0x08 = bit3
+          sbus_failsafe = (rx_buf[23] & 0x04) ? 1 : 0;     // 0x04 = bit2
         }
     }
     
@@ -58,4 +61,14 @@ uint16_t sbus_get(uint8_t ch)
 {
     if (ch >= SBUS_CHAN_NUM) return 0;
     return sbus_chan[ch];
+}
+
+uint8_t sbus_is_lost(void)
+{
+    return sbus_lost_frame;
+}
+
+uint8_t sbus_is_failsafe(void)
+{
+    return sbus_failsafe;
 }

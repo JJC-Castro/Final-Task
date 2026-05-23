@@ -48,3 +48,4 @@
 6020task\freertos.o: D:\MDK536\ARM\ARMCC\Bin\..\include\string.h
 6020task\freertos.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdio.h
 6020task\freertos.o: ../Core/Inc/6020.h
+6020task\freertos.o: ../Core/Inc/SBUS.h

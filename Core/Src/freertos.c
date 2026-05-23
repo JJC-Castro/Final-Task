@@ -30,11 +30,17 @@
 #include <string.h>
 #include <stdio.h>
 #include "6020.h"
+#include "SBUS.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 Motor_Data_t motor_GM6020;
+
+typedef struct {
+    uint16_t channel[10];   // 10通道20字节
+} RemoteData_t;
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -58,13 +64,26 @@ const osThreadAttr_t MotorCtrlTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+/* Definitions for SBUSTask */
+osThreadId_t SBUSTaskHandle;
+const osThreadAttr_t SBUSTask_attributes = {
+  .name = "SBUSTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for SBUSQueue */
+osMessageQueueId_t SBUSQueueHandle;
+const osMessageQueueAttr_t SBUSQueue_attributes = {
+  .name = "SBUSQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
 
 /* USER CODE END FunctionPrototypes */
 
-void StartDefaultTask(void *argument);
+void StartMotorTask(void *argument);
+void StartSBUSTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -90,13 +109,20 @@ void MX_FREERTOS_Init(void) {
   /* start timers, add new ones, ... */
   /* USER CODE END RTOS_TIMERS */
 
+  /* Create the queue(s) */
+  /* creation of SBUSQueue */
+  SBUSQueueHandle = osMessageQueueNew (5, sizeof(RemoteData_t), &SBUSQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
   /* creation of MotorCtrlTask */
-  MotorCtrlTaskHandle = osThreadNew(StartDefaultTask, NULL, &MotorCtrlTask_attributes);
+  MotorCtrlTaskHandle = osThreadNew(StartMotorTask, NULL, &MotorCtrlTask_attributes);
+
+  /* creation of SBUSTask */
+  SBUSTaskHandle = osThreadNew(StartSBUSTask, NULL, &SBUSTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -108,35 +134,72 @@ void MX_FREERTOS_Init(void) {
 
 }
 
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_StartMotorTask */
 /**
   * @brief  Function implementing the MotorCtrlTask thread.
   * @param  argument: Not used
   * @retval None
   */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
+/* USER CODE END Header_StartMotorTask */
+void StartMotorTask(void *argument)
 {
-  /* USER CODE BEGIN StartDefaultTask */
+  /* USER CODE BEGIN StartMotorTask */
 	CAN_StartInit();
-
+	
+//	RemoteData_t remoteData;
+	
   /* Infinite loop */
   for(;;)
   {
-		motor_GM6020.angle = motor_gm6020_rx.angle;
+    motor_GM6020.angle = motor_gm6020_rx.angle;
     motor_GM6020.current = motor_gm6020_rx.current;
     motor_GM6020.speed = motor_gm6020_rx.speed;
     motor_GM6020.temperature = motor_gm6020_rx.temperature;
 		
     Motor_Write(5000,0,0,0);
 		
+//		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, portMAX_DELAY) == osOK) {
+//            int16_t current = (remoteData.channel[0] - 172) * 60000 / 1639 - 30000;
+//            Motor_Write(current, 0, 0, 0);
+//		}
+		
 		//printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
 		printf("%d\n",motor_gm6020_rx.angle);
 		
     osDelay(100);
-
   }
-  /* USER CODE END StartDefaultTask */
+  /* USER CODE END StartMotorTask */
+}
+
+/* USER CODE BEGIN Header_StartSBUSTask */
+/**
+* @brief Function implementing the SBUSTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartSBUSTask */
+void StartSBUSTask(void *argument)
+{
+  /* USER CODE BEGIN StartSBUSTask */
+    RemoteData_t remoteData;
+    
+    sbus_init();  // 初始化 SBUS
+	
+  /* Infinite loop */
+  for(;;)
+  {
+        sbus_process();  // 处理SBUS数据
+        
+        for (int i = 0; i < 10; i++) {
+            remoteData.channel[i] = sbus_get(i);
+        }
+        
+        // 发送到队列
+        osMessageQueuePut(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10));
+        
+        osDelay(2); 
+    }
+  /* USER CODE END StartSBUSTask */
 }
 
 /* Private application code --------------------------------------------------*/
@@ -159,5 +222,6 @@ int fputc(int ch, FILE *f)
 	return ch;
 }
 #endif
+
 /* USER CODE END Application */
 

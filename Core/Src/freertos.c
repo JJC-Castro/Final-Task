@@ -31,6 +31,9 @@
 #include <stdio.h>
 #include "6020.h"
 #include "SBUS.h"
+#include "mpu6050.h"
+#include "mpu6050_DMP.h"
+#include "queue.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -40,6 +43,12 @@ Motor_Data_t motor_GM6020;
 typedef struct {
     uint16_t channel[10];   // 10通道20字节
 } RemoteData_t;
+
+typedef struct {
+    int16_t ax, ay, az;      // 加速度计
+    int16_t gx, gy, gz;      // 陀螺仪
+    float pitch, roll, yaw;  // DMP角度
+} MPU6050_Data_t;
 
 /* USER CODE END PTD */
 
@@ -69,6 +78,13 @@ osThreadId_t SBUSTaskHandle;
 const osThreadAttr_t SBUSTask_attributes = {
   .name = "SBUSTask",
   .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityBelowNormal,
+};
+/* Definitions for IMUTask */
+osThreadId_t IMUTaskHandle;
+const osThreadAttr_t IMUTask_attributes = {
+  .name = "IMUTask",
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
 /* Definitions for SBUSQueue */
@@ -84,6 +100,7 @@ const osMessageQueueAttr_t SBUSQueue_attributes = {
 
 void StartMotorTask(void *argument);
 void StartSBUSTask(void *argument);
+void StartIMUTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -124,6 +141,9 @@ void MX_FREERTOS_Init(void) {
   /* creation of SBUSTask */
   SBUSTaskHandle = osThreadNew(StartSBUSTask, NULL, &SBUSTask_attributes);
 
+  /* creation of IMUTask */
+  IMUTaskHandle = osThreadNew(StartIMUTask, NULL, &IMUTask_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
@@ -156,15 +176,15 @@ void StartMotorTask(void *argument)
     motor_GM6020.speed = motor_gm6020_rx.speed;
     motor_GM6020.temperature = motor_gm6020_rx.temperature;
 		
-    Motor_Write(5000,0,0,0);
+    Motor_Write(5000,0,0,0);		// 测试
 		
 //		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, portMAX_DELAY) == osOK) {
 //            int16_t current = (remoteData.channel[0] - 172) * 60000 / 1639 - 30000;
 //            Motor_Write(current, 0, 0, 0);
 //		}
 		
-		//printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
-		printf("%d\n",motor_gm6020_rx.angle);
+		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
+		//printf("%d\n",motor_gm6020_rx.angle);
 		
     osDelay(100);
   }
@@ -200,6 +220,33 @@ void StartSBUSTask(void *argument)
         osDelay(2); 
     }
   /* USER CODE END StartSBUSTask */
+}
+
+/* USER CODE BEGIN Header_StartIMUTask */
+/**
+* @brief Function implementing the IMUTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartIMUTask */
+void StartIMUTask(void *argument)
+{
+  /* USER CODE BEGIN StartIMUTask */
+    MPU6050_Data_t data;
+	
+		MPU6050_Init();
+		MPU6050_DMP_init(); 
+	
+  /* Infinite loop */
+  for(;;)
+  {
+    MPU6050_DMP_Get_Data(&data.pitch, &data.roll, &data.yaw);
+		
+		printf("%.2f,%.2f,%.2f\n",data.pitch, data.roll, data.yaw);
+		
+		osDelay(5);
+  }
+  /* USER CODE END StartIMUTask */
 }
 
 /* Private application code --------------------------------------------------*/

@@ -49,3 +49,6 @@
 6020task\freertos.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdio.h
 6020task\freertos.o: ../Core/Inc/6020.h
 6020task\freertos.o: ../Core/Inc/SBUS.h
+6020task\freertos.o: ../Core/Inc/mpu6050.h
+6020task\freertos.o: ../Core/Inc/mpu6050_DMP.h
+6020task\freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/queue.h

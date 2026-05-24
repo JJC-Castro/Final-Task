@@ -60,15 +60,13 @@ typedef struct {
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-volatile uint8_t sbus_lost_frame = 0;
-volatile uint8_t sbus_failsafe = 0;
 
 /* USER CODE END Variables */
 /* Definitions for MotorCtrlTask */
 osThreadId_t MotorCtrlTaskHandle;
 const osThreadAttr_t MotorCtrlTask_attributes = {
   .name = "MotorCtrlTask",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for SBUSTask */
@@ -165,8 +163,7 @@ void StartMotorTask(void *argument)
 	CAN_StartInit();
 	
 	RemoteData_t remoteData;
-	
-//	RemoteData_t remoteData;
+	int16_t current1, current2;
 	
   /* Infinite loop */
   for(;;)
@@ -176,22 +173,24 @@ void StartMotorTask(void *argument)
     motor_GM6020.speed = motor_gm6020_rx.speed;
     motor_GM6020.temperature = motor_gm6020_rx.temperature;
 		
-    Motor_Write(5000,0,0,0);		// 测试
+//    Motor_Write(0,0,0,3000);		// 测试
 		
-//		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(100)) == osOK) {
-//			if (!remoteData.lost_frame && !remoteData.failsafe){
-//            int16_t current = (remoteData.channel[0] - 172) * 60000 / 1639 - 30000;
-//            Motor_Write(current, 0, 0, 0);
-//			}
-//			else{
-//				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
-//			}
-//		}
-//		else{
-//			Motor_Write(0, 0, 0, 0);	// 超时保护
-//		}
-		
-		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
+		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(100)) == osOK) {
+			if (!remoteData.lost_frame && !remoteData.failsafe){
+            current1 = -((remoteData.channel[0] - 240) * 5000 / 1557 - 2500);
+						current2 = -((remoteData.channel[1] - 240) * 5000 / 1557 - 2500);
+            Motor_Write(0, current1, 0, current2);
+			}
+			else{
+				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
+			}
+		}
+		else{
+			Motor_Write(0, 0, 0, 0);	// 超时保护
+		}
+			
+			printf("%d\n",remoteData.channel[0]);
+//		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
 		//printf("%d\n",motor_gm6020_rx.angle);
 		
     osDelay(100);
@@ -255,7 +254,7 @@ void StartIMUTask(void *argument)
     MPU6050_DMP_Get_Data(&data.pitch, &data.roll, &data.yaw);
 		
 		printf("%.2f,%.2f,%.2f\n",data.pitch, data.roll, data.yaw);
-		
+
 		osDelay(5);
   }
   /* USER CODE END StartIMUTask */
@@ -276,8 +275,8 @@ void _sys_exit(int x)
 } 
 int fputc(int ch, FILE *f)
 {      
-	while((USART1->SR&0X40)==0); 
-	USART1->DR = (uint8_t) ch;      
+	while((UART4->SR&0X40)==0); 
+	UART4->DR = (uint8_t) ch;      
 	return ch;
 }
 #endif

@@ -1,60 +1,68 @@
 #include "sbus.h"
 #include <string.h>
+#include <stdio.h>
 
 extern UART_HandleTypeDef huart2;
-extern DMA_HandleTypeDef hdma_usart2_rx;
 
-static uint8_t dma_buf[SBUS_FRAME_LEN];
 static uint8_t rx_buf[SBUS_FRAME_LEN];
+static uint8_t idx = 0;
+static uint8_t ready = 0;
+
 volatile uint16_t sbus_chan[SBUS_CHAN_NUM];
+volatile uint8_t sbus_lost_frame = 0;
+volatile uint8_t sbus_failsafe = 0;
 
 void sbus_init(void)
 {
-    HAL_UART_Receive_DMA(&huart2, dma_buf, SBUS_FRAME_LEN);
-    __HAL_UART_ENABLE_IT(&huart2, UART_IT_IDLE);
+    HAL_UART_Receive_IT(&huart2, &rx_buf[0], 1);
 }
 
-static void unpack(uint8_t *data, uint16_t *chan)
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    chan[0]  = (data[1]      | data[2]  << 8) & 0x07FF;
-    chan[1]  = (data[2] >> 3 | data[3]  << 5) & 0x07FF;
-    chan[2]  = (data[3] >> 6 | data[4]  << 2 | data[5]  << 10) & 0x07FF;
-    chan[3]  = (data[5] >> 1 | data[6]  << 7) & 0x07FF;
-    chan[4]  = (data[6] >> 4 | data[7]  << 4) & 0x07FF;
-    chan[5]  = (data[7] >> 7 | data[8]  << 1 | data[9]  << 9) & 0x07FF;
-    chan[6]  = (data[9] >> 2 | data[10] << 6) & 0x07FF;
-    chan[7]  = (data[10] >> 5 | data[11] << 3) & 0x07FF;
-    chan[8]  = (data[12]     | data[13] << 8) & 0x07FF;
-    chan[9]  = (data[13] >> 3 | data[14] << 5) & 0x07FF;
-    chan[10] = (data[14] >> 6 | data[15] << 2 | data[16] << 10) & 0x07FF;
-    chan[11] = (data[16] >> 1 | data[17] << 7) & 0x07FF;
-    chan[12] = (data[17] >> 4 | data[18] << 4) & 0x07FF;
-    chan[13] = (data[18] >> 7 | data[19] << 1 | data[20] << 9) & 0x07FF;
-    chan[14] = (data[20] >> 2 | data[21] << 6) & 0x07FF;
-    chan[15] = (data[21] >> 5 | data[22] << 3) & 0x07FF;
+    if (huart->Instance != huart2.Instance) return;
+    
+    if (rx_buf[idx] == 0x0F && idx == 0) {
+        // 帧头，继续接收
+    }
+    
+    idx++;
+    
+    if (idx >= SBUS_FRAME_LEN) {
+        ready = 1;
+        idx = 0;
+    }
+    
+    HAL_UART_Receive_IT(&huart2, &rx_buf[idx], 1);
 }
 
 void sbus_process(void)
 {
-    if ((__HAL_UART_GET_FLAG(&huart2, UART_FLAG_IDLE) == RESET)) return;
+    if (!ready) return;
+    ready = 0;
     
-    __HAL_UART_CLEAR_IDLEFLAG(&huart2);
-    HAL_UART_DMAStop(&huart2);
+    if (rx_buf[0] != 0x0F || rx_buf[24] != 0x00) return;
     
-    uint32_t remain = __HAL_DMA_GET_COUNTER(&hdma_usart2_rx);
-    uint32_t len = SBUS_FRAME_LEN - remain;
+    // 解包通道数据
+    sbus_chan[0]  = (rx_buf[1]      | rx_buf[2]  << 8) & 0x07FF;
+    sbus_chan[1]  = (rx_buf[2] >> 3 | rx_buf[3]  << 5) & 0x07FF;
+    sbus_chan[2]  = (rx_buf[3] >> 6 | rx_buf[4]  << 2 | rx_buf[5]  << 10) & 0x07FF;
+    sbus_chan[3]  = (rx_buf[5] >> 1 | rx_buf[6]  << 7) & 0x07FF;
+    sbus_chan[4]  = (rx_buf[6] >> 4 | rx_buf[7]  << 4) & 0x07FF;
+    sbus_chan[5]  = (rx_buf[7] >> 7 | rx_buf[8]  << 1 | rx_buf[9]  << 9) & 0x07FF;
+    sbus_chan[6]  = (rx_buf[9] >> 2 | rx_buf[10] << 6) & 0x07FF;
+    sbus_chan[7]  = (rx_buf[10] >> 5 | rx_buf[11] << 3) & 0x07FF;
+    sbus_chan[8]  = (rx_buf[12]     | rx_buf[13] << 8) & 0x07FF;
+    sbus_chan[9]  = (rx_buf[13] >> 3 | rx_buf[14] << 5) & 0x07FF;
+    sbus_chan[10] = (rx_buf[14] >> 6 | rx_buf[15] << 2 | rx_buf[16] << 10) & 0x07FF;
+    sbus_chan[11] = (rx_buf[16] >> 1 | rx_buf[17] << 7) & 0x07FF;
+    sbus_chan[12] = (rx_buf[17] >> 4 | rx_buf[18] << 4) & 0x07FF;
+    sbus_chan[13] = (rx_buf[18] >> 7 | rx_buf[19] << 1 | rx_buf[20] << 9) & 0x07FF;
+    sbus_chan[14] = (rx_buf[20] >> 2 | rx_buf[21] << 6) & 0x07FF;
+    sbus_chan[15] = (rx_buf[21] >> 5 | rx_buf[22] << 3) & 0x07FF;
     
-    if (len == SBUS_FRAME_LEN) {
-        memcpy(rx_buf, dma_buf, SBUS_FRAME_LEN);
-        if (rx_buf[0] == 0x0F && rx_buf[24] == 0x00) {
-            unpack(rx_buf, (uint16_t*)sbus_chan);
-					
-					sbus_lost_frame = (rx_buf[23] & 0x08) ? 1 : 0;   // 0x08 = bit3
-          sbus_failsafe = (rx_buf[23] & 0x04) ? 1 : 0;     // 0x04 = bit2
-        }
-    }
-    
-    HAL_UART_Receive_DMA(&huart2, dma_buf, SBUS_FRAME_LEN);
+    // 标志位
+    sbus_lost_frame = (rx_buf[23] & 0x08) ? 1 : 0;
+    sbus_failsafe   = (rx_buf[23] & 0x04) ? 1 : 0;
 }
 
 uint16_t sbus_get(uint8_t ch)

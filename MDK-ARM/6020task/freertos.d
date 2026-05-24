@@ -52,3 +52,4 @@
 6020task\freertos.o: ../Core/Inc/mpu6050.h
 6020task\freertos.o: ../Core/Inc/mpu6050_DMP.h
 6020task\freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/queue.h
+6020task\freertos.o: ../Core/Inc/pid.h

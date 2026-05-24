@@ -34,11 +34,13 @@
 #include "mpu6050.h"
 #include "mpu6050_DMP.h"
 #include "queue.h"
+#include "pid.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-Motor_Data_t motor_GM6020;
+Motor_Data_t motor_GM6020_1, motor_GM6020_2;
+SimplePID angle_pid_1, speed_pid_1, angle_pid_2, speed_pid_2;
 
 typedef struct {
     int16_t ax, ay, az;      // 加速度计
@@ -162,24 +164,46 @@ void StartMotorTask(void *argument)
   /* USER CODE BEGIN StartMotorTask */
 	CAN_StartInit();
 	
+	// pid参数：角度环/速度环, kp, ki, kd, i_max, out_max
+	PID_Init(&angle_pid_1, 1.0f, 0.0f, 0.0f, 300.0f, 2000.0f);
+	PID_Init(&speed_pid_1, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
+	PID_Init(&angle_pid_2, 1.0f, 0.0f, 0.0f, 300.0f, 2000.0f);
+	PID_Init(&speed_pid_2, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
+	
 	RemoteData_t remoteData;
-	int16_t current1, current2;
+	int16_t current1, current2, current_out1, current_out2;
+	float target_speed_1, target_speed_2;
+	float target_angle_1 = 3337;
+	float target_angle_2 = 1075;
 	
   /* Infinite loop */
   for(;;)
   {
-    motor_GM6020.angle = motor_gm6020_rx.angle;
-    motor_GM6020.current = motor_gm6020_rx.current;
-    motor_GM6020.speed = motor_gm6020_rx.speed;
-    motor_GM6020.temperature = motor_gm6020_rx.temperature;
-		
-//    Motor_Write(0,0,0,3000);		// 测试
+    motor_GM6020_1.angle = motor_gm6020_rx_1.angle;				// current_angle_1
+    motor_GM6020_1.current = motor_gm6020_rx_1.current;
+    motor_GM6020_1.speed = motor_gm6020_rx_1.speed;				// current_speed_1
+    motor_GM6020_1.temperature = motor_gm6020_rx_1.temperature;
+		motor_GM6020_2.angle = motor_gm6020_rx_2.angle;				// current_angle_2
+    motor_GM6020_2.current = motor_gm6020_rx_2.current;
+    motor_GM6020_2.speed = motor_gm6020_rx_2.speed;				// current_speed_2
+    motor_GM6020_2.temperature = motor_gm6020_rx_2.temperature;
 		
 		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(100)) == osOK) {
 			if (!remoteData.lost_frame && !remoteData.failsafe){
-            current1 = -((remoteData.channel[0] - 240) * 5000 / 1557 - 2500);
-						current2 = -((remoteData.channel[1] - 240) * 5000 / 1557 - 2500);
-            Motor_Write(0, current1, 0, current2);
+            current1 = -((remoteData.channel[0] - 240) * 60 / 1557 - 30);
+						current2 = -((remoteData.channel[1] - 240) * 60 / 1557 - 30);
+						target_angle_1 += current1;
+						if(target_angle_1 >= 5371) target_angle_1 = 5371;
+						if(target_angle_1 <= 1302) target_angle_1 = 1302;
+						target_angle_2 += current2;
+						if(target_angle_2 >= 3053) target_angle_2 = 3053;
+						if(target_angle_2 <= 848) target_angle_2 = 848;
+						target_speed_1 = PID_Calc(&angle_pid_1, target_angle_1, motor_GM6020_1.angle);
+						current_out1 = (int16_t)PID_Calc(&speed_pid_1, target_speed_1, motor_GM6020_1.speed);
+						target_speed_2 = PID_Calc(&angle_pid_2, target_angle_2, motor_GM6020_2.angle);
+						current_out2 = (int16_t)PID_Calc(&speed_pid_2, target_speed_2, motor_GM6020_2.speed);
+				
+            Motor_Write(0, current_out1, 0, current_out2);
 			}
 			else{
 				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
@@ -188,12 +212,13 @@ void StartMotorTask(void *argument)
 		else{
 			Motor_Write(0, 0, 0, 0);	// 超时保护
 		}
-			
-			printf("%d\n",remoteData.channel[0]);
+		
+			printf("%d, %d\n",current1, current2);
+			printf("%f, %f\n",target_angle_1, target_angle_2);
 //		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
 		//printf("%d\n",motor_gm6020_rx.angle);
 		
-    osDelay(100);
+    osDelay(10);
   }
   /* USER CODE END StartMotorTask */
 }
@@ -253,7 +278,7 @@ void StartIMUTask(void *argument)
   {
     MPU6050_DMP_Get_Data(&data.pitch, &data.roll, &data.yaw);
 		
-		printf("%.2f,%.2f,%.2f\n",data.pitch, data.roll, data.yaw);
+//		printf("%.2f,%.2f,%.2f\n",data.pitch, data.roll, data.yaw);
 
 		osDelay(5);
   }

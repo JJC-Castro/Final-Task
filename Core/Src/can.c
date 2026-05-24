@@ -164,7 +164,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
  
   if(RxHeader.StdId == 0x206)
   {
-    Motor_Read(&motor_gm6020_rx,RxData);
+    Motor_Read(&motor_gm6020_rx_1,RxData);
+  }   
+	if(RxHeader.StdId == 0x208)
+  {
+    Motor_Read(&motor_gm6020_rx_2,RxData);
   }   
   flag = 1;
 }

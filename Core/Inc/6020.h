@@ -19,7 +19,7 @@ typedef struct
   int16_t current;
 }Motor_Data_t;
 
-extern Motor_GM6020_RX_t motor_gm6020_rx;
+extern Motor_GM6020_RX_t motor_gm6020_rx_1, motor_gm6020_rx_2;
 void Motor_Read(Motor_GM6020_RX_t *motor,uint8_t *data);
 HAL_StatusTypeDef Motor_Write(int16_t motor1,int16_t motor2,int16_t motor3,int16_t motor4);
 

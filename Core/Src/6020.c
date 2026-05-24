@@ -1,7 +1,7 @@
 #include "can.h"
 #include "6020.h"
 
-Motor_GM6020_RX_t motor_gm6020_rx;
+Motor_GM6020_RX_t motor_gm6020_rx_1, motor_gm6020_rx_2;
 uint8_t tx_data[8] = {0};
 
 void Motor_Read(Motor_GM6020_RX_t *motor,uint8_t *data)

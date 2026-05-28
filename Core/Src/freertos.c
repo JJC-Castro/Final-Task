@@ -170,11 +170,13 @@ void StartMotorTask(void *argument)
 	PID_Init(&angle_pid_2, 1.0f, 0.0f, 0.0f, 300.0f, 2000.0f);
 	PID_Init(&speed_pid_2, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
 	
-	RemoteData_t remoteData;
-	int16_t current1, current2, current_out1, current_out2;
+	RemoteData_t remoteData = {0};
+	int16_t current1 = 0, current2 = 0, current_out1 = 0, current_out2 = 0;
 	float target_speed_1, target_speed_2;
 	float target_angle_1 = 3337;
 	float target_angle_2 = 1075;
+	float flag1 = 240;
+	float flag2 = 240;
 	
   /* Infinite loop */
   for(;;)
@@ -188,7 +190,7 @@ void StartMotorTask(void *argument)
     motor_GM6020_2.speed = motor_gm6020_rx_2.speed;				// current_speed_2
     motor_GM6020_2.temperature = motor_gm6020_rx_2.temperature;
 		
-		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(100)) == osOK) {
+		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10)) == osOK) {
 			if (!remoteData.lost_frame && !remoteData.failsafe){
             current1 = -((remoteData.channel[0] - 240) * 60 / 1557 - 30);
 						current2 = -((remoteData.channel[1] - 240) * 60 / 1557 - 30);
@@ -198,6 +200,16 @@ void StartMotorTask(void *argument)
 						target_angle_2 += current2;
 						if(target_angle_2 >= 3053) target_angle_2 = 3053;
 						if(target_angle_2 <= 848) target_angle_2 = 848;
+						
+						if(remoteData.channel[4] != flag1) {
+								target_angle_1 += 682.6666667f;
+								flag1 = remoteData.channel[4];
+						}
+						if(remoteData.channel[5] != flag2) {
+								target_angle_2 += 682.6666667f;
+								flag2 = remoteData.channel[5];
+						}
+				
 						target_speed_1 = PID_Calc(&angle_pid_1, target_angle_1, motor_GM6020_1.angle);
 						current_out1 = (int16_t)PID_Calc(&speed_pid_1, target_speed_1, motor_GM6020_1.speed);
 						target_speed_2 = PID_Calc(&angle_pid_2, target_angle_2, motor_GM6020_2.angle);
@@ -212,9 +224,14 @@ void StartMotorTask(void *argument)
 		else{
 			Motor_Write(0, 0, 0, 0);	// 超时保护
 		}
+
+//			Motor_Write(0,3000,0,0);
 		
+//		printf("%d, %d\n",remoteData.channel[0], remoteData.channel[1]);
+//		printf("%d, %d\n",remoteData.channel[4], remoteData.channel[5]);
 			printf("%d, %d\n",current1, current2);
 			printf("%f, %f\n",target_angle_1, target_angle_2);
+//			printf("%d, %d\n",motor_GM6020_1.angle, motor_GM6020_2.angle);
 //		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
 		//printf("%d\n",motor_gm6020_rx.angle);
 		
@@ -236,6 +253,15 @@ void StartSBUSTask(void *argument)
     RemoteData_t remoteData;
     
     sbus_init();  // 初始化 SBUS
+	
+	  uint8_t first_frame = 0;
+    while (!first_frame) {
+        sbus_process();
+        if (sbus_is_lost() == 0 && sbus_is_failsafe() == 0) {
+            if (sbus_get(0) >= 172 && sbus_get(0) <= 1811) first_frame = 1;
+        }
+			}
+        osDelay(2);
 	
   /* Infinite loop */
   for(;;)

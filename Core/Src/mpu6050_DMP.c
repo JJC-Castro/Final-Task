@@ -158,9 +158,9 @@ int MPU6050_DMP_init(void)
     return 0;
 }
  
-int MPU6050_DMP_Get_Data(float *pitch, float *roll, float *yaw/*,
+int MPU6050_DMP_Get_Data(float *pitch, float *roll, float *yaw,
                          int16_t *ax, int16_t *ay, int16_t *az,
-                         int16_t *gx, int16_t *gy, int16_t *gz*/)
+                         int16_t *gx, int16_t *gy, int16_t *gz)
 {
     short gyro[3];
     short accel[3];
@@ -176,20 +176,20 @@ int MPU6050_DMP_Get_Data(float *pitch, float *roll, float *yaw/*,
     }
     
     // 获取原始数据（加速度计）
-//    if(sensors & INV_XYZ_ACCEL)
-//    {
-//        *ax = accel[0];
-//        *ay = accel[1];
-//        *az = accel[2];
-//    }
+    if(sensors & INV_XYZ_ACCEL)
+    {
+        *ax = accel[0];
+        *ay = accel[1];
+        *az = accel[2];
+    }
     
     // 获取原始数据（陀螺仪）
-//    if(sensors & INV_XYZ_GYRO)
-//    {
-//        *gx = gyro[0];
-//        *gy = gyro[1];
-//        *gz = gyro[2];
-//    }
+    if(sensors & INV_XYZ_GYRO)
+    {
+        *gx = gyro[0];
+        *gy = gyro[1];
+        *gz = gyro[2];
+    }
     
     // 获取角度（从四元数计算）
     if(sensors & INV_WXYZ_QUAT)

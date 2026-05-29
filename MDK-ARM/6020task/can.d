@@ -34,4 +34,6 @@
 6020task\can.o: ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h
 6020task\can.o: ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h
 6020task\can.o: ../Core/Inc/usart.h
+6020task\can.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdio.h
+6020task\can.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdarg.h
 6020task\can.o: ../Core/Inc/6020.h

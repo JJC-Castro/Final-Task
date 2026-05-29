@@ -46,5 +46,6 @@
 6020task\main.o: ../Core/Inc/can.h
 6020task\main.o: ../Core/Inc/dma.h
 6020task\main.o: ../Core/Inc/usart.h
-6020task\main.o: ../Core/Inc/gpio.h
 6020task\main.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdio.h
+6020task\main.o: D:\MDK536\ARM\ARMCC\Bin\..\include\stdarg.h
+6020task\main.o: ../Core/Inc/gpio.h

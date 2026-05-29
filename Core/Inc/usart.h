@@ -29,7 +29,10 @@ extern "C" {
 #include "main.h"
 
 /* USER CODE BEGIN Includes */
-
+#include "stdio.h"
+#include "stdarg.h"
+#define printf myprintf
+int myprintf(const char *format,...);
 /* USER CODE END Includes */
 
 extern UART_HandleTypeDef huart4;

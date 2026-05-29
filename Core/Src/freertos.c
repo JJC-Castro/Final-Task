@@ -43,10 +43,17 @@ Motor_Data_t motor_GM6020_1, motor_GM6020_2;
 SimplePID angle_pid_1, speed_pid_1, angle_pid_2, speed_pid_2;
 
 typedef struct {
-    int16_t ax, ay, az;      // 加速度计
-    int16_t gx, gy, gz;      // 陀螺仪
-    float pitch, roll, yaw;  // DMP角度
+    int16_t ax, ay, az;     
+    int16_t gx, gy, gz;     
+    float pitch, roll, yaw; 
 } MPU6050_Data_t;
+
+typedef struct {
+    float target_angle_1, target_angle_2;
+    int16_t current_angle_1, current_angle_2;
+    float target_speed_1, target_speed_2;
+    int16_t current1, current2, current_out1, current_out2;
+}Data_t;
 
 /* USER CODE END PTD */
 
@@ -85,10 +92,27 @@ const osThreadAttr_t IMUTask_attributes = {
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
+/* Definitions for SerialTask */
+osThreadId_t SerialTaskHandle;
+const osThreadAttr_t SerialTask_attributes = {
+  .name = "SerialTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
 /* Definitions for SBUSQueue */
 osMessageQueueId_t SBUSQueueHandle;
 const osMessageQueueAttr_t SBUSQueue_attributes = {
   .name = "SBUSQueue"
+};
+/* Definitions for IMUQueue */
+osMessageQueueId_t IMUQueueHandle;
+const osMessageQueueAttr_t IMUQueue_attributes = {
+  .name = "IMUQueue"
+};
+/* Definitions for SerialQueue */
+osMessageQueueId_t SerialQueueHandle;
+const osMessageQueueAttr_t SerialQueue_attributes = {
+  .name = "SerialQueue"
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -99,6 +123,7 @@ const osMessageQueueAttr_t SBUSQueue_attributes = {
 void StartMotorTask(void *argument);
 void StartSBUSTask(void *argument);
 void StartIMUTask(void *argument);
+void StartSerialTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -128,6 +153,12 @@ void MX_FREERTOS_Init(void) {
   /* creation of SBUSQueue */
   SBUSQueueHandle = osMessageQueueNew (5, sizeof(RemoteData_t), &SBUSQueue_attributes);
 
+  /* creation of IMUQueue */
+  IMUQueueHandle = osMessageQueueNew (3, sizeof(MPU6050_Data_t), &IMUQueue_attributes);
+
+  /* creation of SerialQueue */
+  SerialQueueHandle = osMessageQueueNew (5, sizeof(Data_t), &SerialQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -141,6 +172,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of IMUTask */
   IMUTaskHandle = osThreadNew(StartIMUTask, NULL, &IMUTask_attributes);
+
+  /* creation of SerialTask */
+  SerialTaskHandle = osThreadNew(StartSerialTask, NULL, &SerialTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -171,10 +205,10 @@ void StartMotorTask(void *argument)
 	PID_Init(&speed_pid_2, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
 	
 	RemoteData_t remoteData = {0};
-	int16_t current1 = 0, current2 = 0, current_out1 = 0, current_out2 = 0;
-	float target_speed_1, target_speed_2;
-	float target_angle_1 = 3337;
-	float target_angle_2 = 1075;
+	Data_t data = {0};
+//	typedef struct {float target_angle_1, target_angle_2, target_speed_1, target_speed_2;	int16_t current_angle_1, current_angle_2, current1, current2, current_out1, current_out2;}Data_t;
+	data.target_angle_1 = 3337;
+	data.target_angle_2 = 1075;
 	float flag1 = 240;
 	float flag2 = 240;
 	
@@ -192,30 +226,30 @@ void StartMotorTask(void *argument)
 		
 		if (osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10)) == osOK) {
 			if (!remoteData.lost_frame && !remoteData.failsafe){
-            current1 = -((remoteData.channel[0] - 240) * 60 / 1557 - 30);
-						current2 = -((remoteData.channel[1] - 240) * 60 / 1557 - 30);
-						target_angle_1 += current1;
-						if(target_angle_1 >= 5371) target_angle_1 = 5371;
-						if(target_angle_1 <= 1302) target_angle_1 = 1302;
-						target_angle_2 += current2;
-						if(target_angle_2 >= 3053) target_angle_2 = 3053;
-						if(target_angle_2 <= 848) target_angle_2 = 848;
+            data.current1 = -((remoteData.channel[0] - 240) * 60 / 1557 - 30);
+						data.current2 = -((remoteData.channel[1] - 240) * 60 / 1557 - 30);
+						data.target_angle_1 += data.current1;
+						if(data.target_angle_1 >= 5371) data.target_angle_1 = 5371;
+						if(data.target_angle_1 <= 1302) data.target_angle_1 = 1302;
+						data.target_angle_2 += data.current2;
+						if(data.target_angle_2 >= 3053) data.target_angle_2 = 3053;
+						if(data.target_angle_2 <= 848) data.target_angle_2 = 848;
 						
 						if(remoteData.channel[4] != flag1) {
-								target_angle_1 += 682.6666667f;
+								data.target_angle_1 += 682.6666667f;
 								flag1 = remoteData.channel[4];
 						}
 						if(remoteData.channel[5] != flag2) {
-								target_angle_2 += 682.6666667f;
+								data.target_angle_2 += 682.6666667f;
 								flag2 = remoteData.channel[5];
 						}
 				
-						target_speed_1 = PID_Calc(&angle_pid_1, target_angle_1, motor_GM6020_1.angle);
-						current_out1 = (int16_t)PID_Calc(&speed_pid_1, target_speed_1, motor_GM6020_1.speed);
-						target_speed_2 = PID_Calc(&angle_pid_2, target_angle_2, motor_GM6020_2.angle);
-						current_out2 = (int16_t)PID_Calc(&speed_pid_2, target_speed_2, motor_GM6020_2.speed);
+						data.target_speed_1 = PID_Calc(&angle_pid_1, data.target_angle_1, motor_GM6020_1.angle);
+						data.current_out1 = (int16_t)PID_Calc(&speed_pid_1, data.target_speed_1, motor_GM6020_1.speed);
+						data.target_speed_2 = PID_Calc(&angle_pid_2, data.target_angle_2, motor_GM6020_2.angle);
+						data.current_out2 = (int16_t)PID_Calc(&speed_pid_2, data.target_speed_2, motor_GM6020_2.speed);
 				
-            Motor_Write(0, current_out1, 0, current_out2);
+            Motor_Write(0, data.current_out1, 0, data.current_out2);
 			}
 			else{
 				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
@@ -225,17 +259,9 @@ void StartMotorTask(void *argument)
 			Motor_Write(0, 0, 0, 0);	// 超时保护
 		}
 
-//			Motor_Write(0,3000,0,0);
+		osMessageQueuePut(SerialQueueHandle, &data, 0, pdMS_TO_TICKS(10));
 		
-//		printf("%d, %d\n",remoteData.channel[0], remoteData.channel[1]);
-//		printf("%d, %d\n",remoteData.channel[4], remoteData.channel[5]);
-			printf("%d, %d\n",current1, current2);
-			printf("%f, %f\n",target_angle_1, target_angle_2);
-//			printf("%d, %d\n",motor_GM6020_1.angle, motor_GM6020_2.angle);
-//		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx.angle,motor_gm6020_rx.current,motor_gm6020_rx.speed,motor_gm6020_rx.temperature);
-		//printf("%d\n",motor_gm6020_rx.angle);
-		
-    osDelay(10);
+    osDelay(5);
   }
   /* USER CODE END StartMotorTask */
 }
@@ -252,7 +278,7 @@ void StartSBUSTask(void *argument)
   /* USER CODE BEGIN StartSBUSTask */
     RemoteData_t remoteData;
     
-    sbus_init();  // 初始化 SBUS
+    sbus_init();
 	
 	  uint8_t first_frame = 0;
     while (!first_frame) {
@@ -276,7 +302,6 @@ void StartSBUSTask(void *argument)
 				remoteData.lost_frame = sbus_is_lost();
         remoteData.failsafe = sbus_is_failsafe();
         
-        // 发送到队列
         osMessageQueuePut(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10));
         
         osDelay(2); 
@@ -302,35 +327,56 @@ void StartIMUTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    MPU6050_DMP_Get_Data(&data.pitch, &data.roll, &data.yaw);
+    MPU6050_DMP_Get_Data(&data.pitch, &data.roll, &data.yaw, &data.ax, &data.ay, &data.az, &data.gx, &data.gy, &data.gz);
 		
 //		printf("%.2f,%.2f,%.2f\n",data.pitch, data.roll, data.yaw);
+		
+		osMessageQueuePut(IMUQueueHandle, &data, 0, pdMS_TO_TICKS(10));
 
 		osDelay(5);
   }
   /* USER CODE END StartIMUTask */
 }
 
+/* USER CODE BEGIN Header_StartSerialTask */
+/**
+* @brief Function implementing the SerialTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartSerialTask */
+void StartSerialTask(void *argument)
+{
+  /* USER CODE BEGIN StartSerialTask */
+	RemoteData_t remoteData = {0};
+	Data_t data = {0};
+	MPU6050_Data_t imuData;
+	
+  /* Infinite loop */
+  for(;;)
+  {
+		if(osMessageQueueGet(SBUSQueueHandle, &remoteData, 0, pdMS_TO_TICKS(10)) == osOK){
+//				printf("%d, %d\n",remoteData.channel[0], remoteData.channel[1]);
+//				printf("%d, %d\n",remoteData.channel[4], remoteData.channel[5]);
+		};
+
+		if(osMessageQueueGet(IMUQueueHandle, &imuData, 0, pdMS_TO_TICKS(10)) == osOK){
+//				printf("%.2f,%.2f,%.2f\n",imuData.pitch, imuData.roll, imuData.yaw);
+		};
+		
+		if(osMessageQueueGet(SerialQueueHandle, &data, 0, pdMS_TO_TICKS(10)) == osOK){
+//				printf("%d, %d\n",current1, current2);
+				printf("%f, %f, %d, %d\n",data.target_angle_1, data.target_angle_2, motor_GM6020_1.angle, motor_GM6020_2.angle);
+		};
+		
+//		printf("%d, %d\n",motor_GM6020_1.angle, motor_GM6020_2.angle);
+//		printf("angle=%d,current=%d,speed=%d,temperature=%d\n",motor_gm6020_rx_1.angle,motor_gm6020_rx_1.current,motor_gm6020_rx_1.speed,motor_gm6020_rx_1.temperature);
+  }
+  /* USER CODE END StartSerialTask */
+}
+
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
-#if 1               
-struct __FILE 
-{ 
-	int handle; 
-}; 
-
-FILE __stdout;       
-void _sys_exit(int x) 
-{ 
-	x = x; 
-} 
-int fputc(int ch, FILE *f)
-{      
-	while((UART4->SR&0X40)==0); 
-	UART4->DR = (uint8_t) ch;      
-	return ch;
-}
-#endif
 
 /* USER CODE END Application */
 

@@ -341,7 +341,7 @@ I (../Middlewares/Third_Party/FreeRTOS/Source/include/list.h)(0x6A0886D5)
 I (../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h)(0x6A0886D5)
 I (../Core/Inc/can.h)(0x6A098FC6)
 I (../Core/Inc/dma.h)(0x6A09919A)
-I (../Core/Inc/usart.h)(0x6A191E24)
+I (../Core/Inc/usart.h)(0x6A1A3E7B)
 I (D:\MDK536\ARM\ARMCC\include\stdio.h)(0x60252374)
 I (D:\MDK536\ARM\ARMCC\include\stdarg.h)(0x60252376)
 I (../Core/Inc/gpio.h)(0x6A0887D2)
@@ -379,7 +379,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x6A0887CE)
-F (../Core/Src/freertos.c)(0x6A196A1A)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2-I.\RTE\_6020task-ID:\MDK536\ARM\CMSIS\5.8.0\CMSIS\Core\Include-ID:\MDK536\Keil\STM32F4xx_DFP\2.17.1\Drivers\CMSIS\Device\ST\STM32F4xx\Include-D__UVISION_VERSION="536" -D_RTE_ -DSTM32F405xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F405xx-o 6020task\freertos.o --omf_browse 6020task\freertos.crf --depend 6020task\freertos.d)
+F (../Core/Src/freertos.c)(0x6A1A88F9)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2-I.\RTE\_6020task-ID:\MDK536\ARM\CMSIS\5.8.0\CMSIS\Core\Include-ID:\MDK536\Keil\STM32F4xx_DFP\2.17.1\Drivers\CMSIS\Device\ST\STM32F4xx\Include-D__UVISION_VERSION="536" -D_RTE_ -DSTM32F405xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F405xx-o 6020task\freertos.o --omf_browse 6020task\freertos.crf --depend 6020task\freertos.d)
 I (../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h)(0x6A0886D5)
 I (D:\MDK536\ARM\ARMCC\include\stddef.h)(0x6025237E)
 I (D:\MDK536\ARM\ARMCC\include\stdint.h)(0x6025237E)
@@ -424,7 +424,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x6A0887CE)
 I (../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os.h)(0x6A0886D5)
 I (../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os2.h)(0x6A0886D5)
 I (../Core/Inc/can.h)(0x6A098FC6)
-I (../Core/Inc/usart.h)(0x6A191E24)
+I (../Core/Inc/usart.h)(0x6A1A3E7B)
 I (D:\MDK536\ARM\ARMCC\include\stdio.h)(0x60252374)
 I (D:\MDK536\ARM\ARMCC\include\stdarg.h)(0x60252376)
 I (D:\MDK536\ARM\ARMCC\include\string.h)(0x6025237E)
@@ -468,7 +468,7 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x6A0887CE)
-I (../Core/Inc/usart.h)(0x6A191E24)
+I (../Core/Inc/usart.h)(0x6A1A3E7B)
 I (D:\MDK536\ARM\ARMCC\include\stdio.h)(0x60252374)
 I (D:\MDK536\ARM\ARMCC\include\stdarg.h)(0x60252376)
 I (../Core/Inc/6020.h)(0x6A12EFD7)
@@ -506,8 +506,8 @@ I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h)(0x6A0887CE)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h)(0x6A0887CE)
-F (../Core/Src/usart.c)(0x6A194C99)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2-I.\RTE\_6020task-ID:\MDK536\ARM\CMSIS\5.8.0\CMSIS\Core\Include-ID:\MDK536\Keil\STM32F4xx_DFP\2.17.1\Drivers\CMSIS\Device\ST\STM32F4xx\Include-D__UVISION_VERSION="536" -D_RTE_ -DSTM32F405xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F405xx-o 6020task\usart.o --omf_browse 6020task\usart.crf --depend 6020task\usart.d)
-I (../Core/Inc/usart.h)(0x6A191E24)
+F (../Core/Src/usart.c)(0x6A1A3E7B)(--c99 -c --cpu Cortex-M4.fp.sp -g -O3 --apcs=interwork --split_sections -I ../Core/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc -I ../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy -I ../Middlewares/Third_Party/FreeRTOS/Source/include -I ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F -I ../Drivers/CMSIS/Device/ST/STM32F4xx/Include -I ../Drivers/CMSIS/Include -I ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2-I.\RTE\_6020task-ID:\MDK536\ARM\CMSIS\5.8.0\CMSIS\Core\Include-ID:\MDK536\Keil\STM32F4xx_DFP\2.17.1\Drivers\CMSIS\Device\ST\STM32F4xx\Include-D__UVISION_VERSION="536" -D_RTE_ -DSTM32F405xx -D_RTE_ -DUSE_HAL_DRIVER -DSTM32F405xx-o 6020task\usart.o --omf_browse 6020task\usart.crf --depend 6020task\usart.d)
+I (../Core/Inc/usart.h)(0x6A1A3E7B)
 I (../Core/Inc/main.h)(0x6A116A34)
 I (../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h)(0x6A0887CE)
 I (../Core/Inc/stm32f4xx_hal_conf.h)(0x6A099440)

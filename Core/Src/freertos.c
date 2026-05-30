@@ -199,18 +199,20 @@ void StartMotorTask(void *argument)
 	CAN_StartInit();
 	
 	// pid参数：角度环/速度环, kp, ki, kd, i_max, out_max
-	PID_Init(&angle_pid_1, 1.0f, 0.0f, 0.0f, 300.0f, 2000.0f);
-	PID_Init(&speed_pid_1, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
-	PID_Init(&angle_pid_2, 1.0f, 0.0f, 0.0f, 300.0f, 2000.0f);
-	PID_Init(&speed_pid_2, 10.0f, 0.0f, 0.0f, 5000.0f, 10000.0f);
+	PID_Init(&angle_pid_1, 3.8f, 0.05f, 22.0f, 300.0f, 2000.0f);
+	PID_Init(&speed_pid_1, 15.0f, 0.01f, 0.05f, 5000.0f, 10000.0f);
+	PID_Init(&angle_pid_2, 4.3f, 0.05f, 8.0f, 300.0f, 2000.0f);
+	PID_Init(&speed_pid_2, 15.0f, 0.01f, 0.05f, 5000.0f, 10000.0f);
 	
 	RemoteData_t remoteData = {0};
 	Data_t data = {0};
 //	typedef struct {float target_angle_1, target_angle_2, target_speed_1, target_speed_2;	int16_t current_angle_1, current_angle_2, current1, current2, current_out1, current_out2;}Data_t;
-	data.target_angle_1 = 3337;
-	data.target_angle_2 = 1075;
+	data.target_angle_1 = 4186;
+	data.target_angle_2 = 1148;
 	float flag1 = 240;
 	float flag2 = 240;
+	float flag3 = 240;
+	float flag4 = 240;
 	
   /* Infinite loop */
   for(;;)
@@ -229,11 +231,11 @@ void StartMotorTask(void *argument)
             data.current1 = -((remoteData.channel[0] - 240) * 60 / 1557 - 30);
 						data.current2 = -((remoteData.channel[1] - 240) * 60 / 1557 - 30);
 						data.target_angle_1 += data.current1;
-						if(data.target_angle_1 >= 5371) data.target_angle_1 = 5371;
-						if(data.target_angle_1 <= 1302) data.target_angle_1 = 1302;
+						if(data.target_angle_1 >= 5360) data.target_angle_1 = 5360;
+						if(data.target_angle_1 <= 1306) data.target_angle_1 = 1306;
 						data.target_angle_2 += data.current2;
-						if(data.target_angle_2 >= 3053) data.target_angle_2 = 3053;
-						if(data.target_angle_2 <= 848) data.target_angle_2 = 848;
+						if(data.target_angle_2 >= 3012) data.target_angle_2 = 3012;
+						if(data.target_angle_2 <= 785) data.target_angle_2 = 785;
 						
 						if(remoteData.channel[4] != flag1) {
 								data.target_angle_1 += 682.6666667f;
@@ -242,6 +244,15 @@ void StartMotorTask(void *argument)
 						if(remoteData.channel[5] != flag2) {
 								data.target_angle_2 += 682.6666667f;
 								flag2 = remoteData.channel[5];
+						}
+						
+						if(remoteData.channel[8] != flag3) {
+								data.target_angle_1 -= 682.6666667f;
+								flag3 = remoteData.channel[8];
+						}
+						if(remoteData.channel[9] != flag4) {
+								data.target_angle_2 -= 682.6666667f;
+								flag4 = remoteData.channel[9];
 						}
 				
 						data.target_speed_1 = PID_Calc(&angle_pid_1, data.target_angle_1, motor_GM6020_1.angle);
@@ -253,10 +264,14 @@ void StartMotorTask(void *argument)
 			}
 			else{
 				Motor_Write(0, 0, 0, 0);	// 遥控器断联保护
+				data.target_angle_1 = motor_GM6020_1.angle;
+				data.target_angle_2 = motor_GM6020_2.angle;
 			}
 		}
 		else{
 			Motor_Write(0, 0, 0, 0);	// 超时保护
+			data.target_angle_1 = motor_GM6020_1.angle;
+			data.target_angle_2 = motor_GM6020_2.angle;
 		}
 
 		osMessageQueuePut(SerialQueueHandle, &data, 0, pdMS_TO_TICKS(10));
@@ -366,7 +381,12 @@ void StartSerialTask(void *argument)
 		
 		if(osMessageQueueGet(SerialQueueHandle, &data, 0, pdMS_TO_TICKS(10)) == osOK){
 //				printf("%d, %d\n",current1, current2);
-				printf("%f, %f, %d, %d\n",data.target_angle_1, data.target_angle_2, motor_GM6020_1.angle, motor_GM6020_2.angle);
+				float d[4];
+				d[0] = data.target_angle_1 / 8192 * 360;
+				d[1] = data.target_angle_2 / 8192 * 360;
+				d[2] = (float)motor_GM6020_1.angle / 8192 * 360;
+				d[3] = (float)motor_GM6020_2.angle / 8192 * 360;
+				printf("%f, %f, %f, %f\n",d[0], d[1], d[2], d[3]);
 		};
 		
 //		printf("%d, %d\n",motor_GM6020_1.angle, motor_GM6020_2.angle);
@@ -377,6 +397,23 @@ void StartSerialTask(void *argument)
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
+//#if 1               
+//struct __FILE 
+//{ 
+//	int handle; 
+//}; 
 
+//FILE __stdout;       
+//void _sys_exit(int x) 
+//{ 
+//	x = x; 
+//} 
+//int fputc(int ch, FILE *f)
+//{      
+//	while((UART4->SR&0X40)==0); 
+//	UART4->DR = (uint8_t) ch;      
+//	return ch;
+//}
+//#endif
 /* USER CODE END Application */
 
